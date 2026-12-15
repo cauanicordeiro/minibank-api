@@ -20,7 +20,7 @@ jobs:
           java-version: '21'
           cache: maven
       - name: Build e testes
-        run: ./mvnw -B package
+        run: chmod +x mvnw && ./mvnw -B package
       - name: Enviar JAR para a alwaysdata e reiniciar
         env:
           SSHPASS: ${{ secrets.ALWAYSDATA_SSH_PASSWORD }}
