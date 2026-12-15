@@ -10,6 +10,18 @@ exemplo, saldo insuficiente — nada acontece: nenhum saldo muda. É o mesmo
 princípio que sistemas bancários de verdade usam para nunca "debitar sem
 creditar".
 
+## Deploy
+
+A API está no ar em **https://devchat.alwaysdata.net/minibank** (hospedagem alwaysdata, plano gratuito):
+
+```bash
+curl https://devchat.alwaysdata.net/minibank/contas
+```
+
+Em produção, todos os endpoints vivem sob o prefixo `/minibank` (ex.: `POST /minibank/contas`, `GET /minibank/contas/1/extrato`); localmente, continuam na raiz de `http://localhost:8080`.
+
+O pipeline (`.github/workflows/deploy-alwaysdata.yml`) roda os testes, gera o JAR com Maven e publica a cada push na `main`. Como o plano gratuito tem pouca memória, a JVM roda com heap reduzido e o banco H2 continua em memória: **os dados não persistem entre reinícios** — é uma demonstração pública, não um banco de verdade.
+
 ## Tecnologias
 
 - Java 21
