@@ -22,7 +22,7 @@ jobs:
           cache: maven
 
       - name: Build e testes
-        run: ./mvnw -B verify
+        run: chmod +x mvnw && ./mvnw -B verify
 
       - name: Publicar JAR na release deploy-latest
         env:
