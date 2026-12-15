@@ -1,0 +1,35 @@
+name: Deploy API (alwaysdata)
+
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  build-and-publish:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+
+      - name: Configurar Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: temurin
+          java-version: '21'
+          cache: maven
+
+      - name: Build e testes
+        run: ./mvnw -B verify
+
+      - name: Publicar JAR na release deploy-latest
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          JAR=$(ls target/minibank-*.jar | head -1)
+          echo "JAR: $JAR"
+          cp "$JAR" minibank.jar
+          gh release view deploy-latest >/dev/null 2>&1 || gh release create deploy-latest --title "Deploy (JAR mais recente)" --notes "JAR publicado automaticamente pelo workflow de deploy. O servidor baixa este arquivo via tarefa agendada."
+          gh release upload deploy-latest minibank.jar --clobber
