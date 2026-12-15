@@ -1,0 +1,225 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>MiniBank — criado por caucode_</title>
+<style>
+  :root {
+    --bg: #1a1a1c; --panel: #262628; --border: #38383b;
+    --text: #f2efe9; --muted: #a8a49b; --accent: #f2c14e; --accent-text: #2a2410;
+    --danger: #e88f7d; --ok: #9dbb86; --radius: 14px;
+  }
+  [data-theme='light'] {
+    --bg: #faf7f0; --panel: #ffffff; --border: #e4ddcd;
+    --text: #2a2823; --muted: #7a7568; --accent: #b8860b; --accent-text: #ffffff;
+    --danger: #c0503f; --ok: #5b8c5a;
+  }
+  * { box-sizing: border-box; margin: 0; }
+  body {
+    font-family: system-ui, -apple-system, "Segoe UI", sans-serif;
+    background: var(--bg); color: var(--text);
+    min-height: 100vh; padding: 2rem 1rem 3rem;
+  }
+  .wrap { max-width: 860px; margin: 0 auto; }
+  header { display: flex; align-items: baseline; justify-content: space-between; gap: 1rem; flex-wrap: wrap; }
+  h1 { font-size: 1.9rem; letter-spacing: -0.02em; }
+  h1 .u { color: var(--accent); }
+  .sub { color: var(--muted); margin-top: 0.35rem; max-width: 34rem; line-height: 1.5; }
+  .tema {
+    border: 1px solid var(--border); background: var(--panel); color: var(--text);
+    border-radius: 999px; padding: 0.45rem 0.85rem; cursor: pointer; font-size: 0.85rem;
+  }
+  .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(250px, 1fr)); gap: 1rem; margin-top: 1.6rem; }
+  .card { background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius); padding: 1.1rem; }
+  .card h2 { font-size: 1rem; margin-bottom: 0.8rem; }
+  label { display: block; font-size: 0.8rem; color: var(--muted); margin: 0.55rem 0 0.25rem; }
+  input, select {
+    width: 100%; padding: 0.6rem 0.7rem; border-radius: 10px;
+    border: 1px solid var(--border); background: var(--bg); color: var(--text); font-size: 0.95rem;
+  }
+  button.acao {
+    margin-top: 0.85rem; width: 100%; padding: 0.65rem; border: 0; border-radius: 10px;
+    background: var(--accent); color: var(--accent-text); font-weight: 700; cursor: pointer; font-size: 0.95rem;
+  }
+  button.acao:hover { filter: brightness(1.07); }
+  .contas { margin-top: 1.6rem; }
+  .conta {
+    display: flex; justify-content: space-between; align-items: center; gap: 1rem;
+    padding: 0.8rem 1rem; border: 1px solid var(--border); border-radius: var(--radius);
+    background: var(--panel); margin-bottom: 0.6rem; cursor: pointer;
+  }
+  .conta:hover { border-color: var(--accent); }
+  .conta .nome { font-weight: 650; }
+  .conta .meta { color: var(--muted); font-size: 0.8rem; }
+  .saldo { font-variant-numeric: tabular-nums; font-weight: 700; white-space: nowrap; }
+  .msg { margin-top: 1rem; padding: 0.7rem 0.9rem; border-radius: 10px; display: none; font-size: 0.9rem; }
+  .msg.ok { display: block; border: 1px solid var(--ok); }
+  .msg.erro { display: block; border: 1px solid var(--danger); }
+  .extrato { margin-top: 1.6rem; display: none; }
+  .mov { display: flex; justify-content: space-between; padding: 0.5rem 0.2rem; border-bottom: 1px solid var(--border); font-size: 0.9rem; }
+  .mov .pos { color: var(--ok); } .mov .neg { color: var(--danger); }
+  footer { margin-top: 2.4rem; color: var(--muted); font-size: 0.85rem; }
+  footer strong { color: var(--accent); }
+  .vazio { color: var(--muted); padding: 1rem 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <header>
+    <div>
+      <h1>MiniBank<span class="u">_</span></h1>
+      <p class="sub">API bancária em Java + Spring Boot com transferências atômicas: ou os dois saldos mudam, ou nenhum muda. Crie contas e teste — os dados são de demonstração e resetam quando o servidor reinicia.</p>
+    </div>
+    <button class="tema" id="temaBtn" aria-label="Alternar tema">☀️ Tema claro</button>
+  </header>
+
+  <div class="grid">
+    <section class="card">
+      <h2>Abrir conta</h2>
+      <label for="titular">Titular</label>
+      <input id="titular" placeholder="Ex.: Ana Silva" autocomplete="off">
+      <label for="cpf">CPF (fictício)</label>
+      <input id="cpf" placeholder="529.982.247-25" inputmode="numeric" autocomplete="off">
+      <label for="saldoInicial">Saldo inicial (R$)</label>
+      <input id="saldoInicial" type="number" min="0" step="0.01" value="1000">
+      <button class="acao" id="criarBtn">Criar conta</button>
+    </section>
+
+    <section class="card">
+      <h2>Depositar / sacar</h2>
+      <label for="opConta">Conta</label>
+      <select id="opConta"></select>
+      <label for="opValor">Valor (R$)</label>
+      <input id="opValor" type="number" min="0" step="0.01" placeholder="100.00">
+      <button class="acao" id="depositarBtn">Depositar</button>
+      <button class="acao" id="sacarBtn" style="background:transparent;border:1px solid var(--border);color:var(--text)">Sacar</button>
+    </section>
+
+    <section class="card">
+      <h2>Transferir</h2>
+      <label for="trOrigem">De</label>
+      <select id="trOrigem"></select>
+      <label for="trDestino">Para</label>
+      <select id="trDestino"></select>
+      <label for="trValor">Valor (R$)</label>
+      <input id="trValor" type="number" min="0" step="0.01" placeholder="250.00">
+      <button class="acao" id="transferirBtn">Transferir</button>
+    </section>
+  </div>
+
+  <div class="msg" id="msg" role="status"></div>
+
+  <section class="contas">
+    <h2 style="font-size:1rem">Contas</h2>
+    <div id="listaContas"><p class="vazio">Carregando…</p></div>
+  </section>
+
+  <section class="extrato card" id="extratoBox">
+    <h2 id="extratoTitulo">Extrato</h2>
+    <div id="extratoLista"></div>
+  </section>
+
+  <footer>MiniBank API · Java 21 · Spring Boot · transações com lock pessimista — criado por <strong>caucode_</strong> 💛</footer>
+</div>
+
+<script>
+  const $ = (id) => document.getElementById(id);
+  const fmt = (v) => Number(v).toLocaleString('pt-BR', { style: 'currency', currency: 'BRL' });
+
+  // Tema: claro de dia, escuro de noite; alternável e salvo
+  function temaInicial() {
+    const salvo = localStorage.getItem('minibank:tema');
+    if (salvo) return salvo;
+    const h = new Date().getHours();
+    return h >= 6 && h < 18 ? 'light' : 'dark';
+  }
+  function aplicarTema(t) {
+    document.documentElement.setAttribute('data-theme', t);
+    localStorage.setItem('minibank:tema', t);
+    $('temaBtn').textContent = t === 'dark' ? '☀️ Tema claro' : '🌙 Tema escuro';
+  }
+  aplicarTema(temaInicial());
+  $('temaBtn').onclick = () => aplicarTema(document.documentElement.getAttribute('data-theme') === 'dark' ? 'light' : 'dark');
+
+  function mostrar(texto, ok) {
+    const m = $('msg');
+    m.textContent = texto;
+    m.className = 'msg ' + (ok ? 'ok' : 'erro');
+  }
+
+  async function api(caminho, opcoes) {
+    const r = await fetch(caminho, { headers: { 'Content-Type': 'application/json' }, ...opcoes });
+    const corpo = await r.json().catch(() => ({}));
+    if (!r.ok) throw new Error(corpo.mensagem || corpo.message || 'Algo deu errado. Tente de novo.');
+    return corpo;
+  }
+
+  let contas = [];
+  async function carregarContas() {
+    contas = await api('contas');
+    const lista = $('listaContas');
+    if (!contas.length) {
+      lista.innerHTML = '<p class="vazio">Nenhuma conta ainda. Crie a primeira ali em cima 👆</p>';
+    } else {
+      lista.innerHTML = contas.map(c => `
+        <div class="conta" data-id="${c.id}" title="Ver extrato">
+          <div><div class="nome">#${c.id} · ${c.titular}</div><div class="meta">CPF ${c.cpf}</div></div>
+          <div class="saldo">${fmt(c.saldo)}</div>
+        </div>`).join('');
+      lista.querySelectorAll('.conta').forEach(el => el.onclick = () => verExtrato(el.dataset.id));
+    }
+    const opcoes = contas.map(c => `<option value="${c.id}">#${c.id} · ${c.titular}</option>`).join('');
+    ['opConta', 'trOrigem', 'trDestino'].forEach(id => { $(id).innerHTML = opcoes; });
+  }
+
+  async function verExtrato(id) {
+    try {
+      const movs = await api(`contas/${id}/extrato`);
+      const conta = contas.find(c => String(c.id) === String(id));
+      $('extratoTitulo').textContent = `Extrato — #${id} ${conta ? conta.titular : ''}`;
+      $('extratoLista').innerHTML = movs.length ? movs.map(m => `
+        <div class="mov"><span>${m.tipo}${m.descricao ? ' · ' + m.descricao : ''} · ${new Date(m.dataHora).toLocaleString('pt-BR')}</span>
+        <span class="${Number(m.valor) >= 0 ? 'pos' : 'neg'}">${fmt(m.valor)}</span></div>`).join('')
+        : '<p class="vazio">Sem movimentações ainda.</p>';
+      $('extratoBox').style.display = 'block';
+      $('extratoBox').scrollIntoView({ behavior: 'smooth' });
+    } catch (e) { mostrar(e.message, false); }
+  }
+
+  $('criarBtn').onclick = async () => {
+    try {
+      const c = await api('contas', { method: 'POST', body: JSON.stringify({
+        titular: $('titular').value, cpf: $('cpf').value, saldoInicial: Number($('saldoInicial').value || 0)
+      })});
+      mostrar(`Conta #${c.id} criada para ${c.titular} com ${fmt(c.saldo)}.`, true);
+      await carregarContas();
+    } catch (e) { mostrar(e.message, false); }
+  };
+
+  async function operar(tipo) {
+    try {
+      const id = $('opConta').value;
+      if (!id) return mostrar('Crie uma conta primeiro.', false);
+      const c = await api(`contas/${id}/${tipo}`, { method: 'POST', body: JSON.stringify({ valor: Number($('opValor').value) }) });
+      mostrar(`${tipo === 'depositos' ? 'Depósito' : 'Saque'} feito. Novo saldo da conta #${c.id}: ${fmt(c.saldo)}.`, true);
+      await carregarContas();
+    } catch (e) { mostrar(e.message, false); }
+  }
+  $('depositarBtn').onclick = () => operar('depositos');
+  $('sacarBtn').onclick = () => operar('saques');
+
+  $('transferirBtn').onclick = async () => {
+    try {
+      const t = await api('transferencias', { method: 'POST', body: JSON.stringify({
+        origemId: Number($('trOrigem').value), destinoId: Number($('trDestino').value), valor: Number($('trValor').value)
+      })});
+      mostrar(`Transferência de ${fmt(t.valor)} concluída — os dois saldos mudaram juntos, ou nenhum mudaria.`, true);
+      await carregarContas();
+    } catch (e) { mostrar(e.message, false); }
+  };
+
+  carregarContas().catch(e => mostrar('Não consegui falar com a API: ' + e.message, false));
+</script>
+</body>
+</html>
