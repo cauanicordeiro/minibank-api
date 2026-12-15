@@ -9,7 +9,7 @@ import java.util.Map;
 @RestController
 public class HomeController {
 
-    @GetMapping("/")
+    @GetMapping("/health")
     public Map<String, String> home() {
         return Map.of("status", "ok", "service", "minibank-api");
     }
